@@ -1,0 +1,19 @@
+# Private planning / requirements (never deployed)
+private/
+
+# Secrets (e.g. NASA API key)
+.env
+.env.*
+
+# Generated data from the fetcher
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

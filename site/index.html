@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>JIPPEN-DASH</title>
+  <link rel="preload" href="fonts/martian-mono-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/dash.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">JIPPEN-DASH</span>
+    <span class="label">STATION <b id="station-name"></b> <span id="station-coords"></span></span>
+    <span class="label topbar-date" id="topbar-date"></span>
+  </header>
+
+  <main class="grid">
+    <section class="panel p-earth" id="panel-earth">
+      <header class="panel-h"><span class="label">EARTH / <b>ISS</b></span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-moon" id="panel-moon">
+      <header class="panel-h"><span class="label">MOON</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-clock" id="panel-clock">
+      <header class="panel-h"><span class="label">TIME / <b>SUN</b></span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-pass" id="panel-pass">
+      <header class="panel-h"><span class="label">NEXT ISS PASS</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-crew" id="panel-crew">
+      <header class="panel-h"><span class="label">CREW IN ORBIT</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-swx" id="panel-swx">
+      <header class="panel-h"><span class="label">SPACE WEATHER</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-wx" id="panel-wx">
+      <header class="panel-h"><span class="label">LOCAL WEATHER</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-launch" id="panel-launch">
+      <header class="panel-h"><span class="label">LAUNCHES</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-apod" id="panel-apod">
+      <header class="panel-h"><span class="label">NASA APOD</span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-feed" id="panel-feed-hackaday">
+      <header class="panel-h"><span class="label">FEED / <b>HACKADAY</b></span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-feed" id="panel-feed-nasa">
+      <header class="panel-h"><span class="label">FEED / <b>NASA</b></span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+
+    <section class="panel p-feed" id="panel-feed-vrt">
+      <header class="panel-h"><span class="label">FEED / <b>VRT NWS</b></span><span class="status">NO DATA</span></header>
+      <div class="panel-b"></div>
+    </section>
+  </main>
+</body>
+</html>
