@@ -177,6 +177,65 @@ body::after {
 .clock-b .big { font-size: 24px; line-height: 1.2; }
 .clock-b .sep { margin-top: 8px; padding-top: 6px; }
 
+/* ---- shared ---- */
+a { color: inherit; text-decoration: none; }
+a:hover, a:focus-visible { color: var(--bright); text-decoration: underline; text-underline-offset: 3px; }
+.warn b, b.warn, .bar.warn { color: var(--alert); }
+.panel-b ul { list-style: none; margin: 0; padding: 0; }
+.panel-b em { font-style: normal; color: var(--dim); font-size: 10px; letter-spacing: 0.08em; }
+
+/* ---- small bar charts (Kp, rain) ---- */
+.bars { position: relative; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--dim); }
+.bar { flex: 1; min-width: 0; background: var(--text); opacity: 0.8; border-radius: 2px 2px 0 0; }
+.bar:hover { opacity: 1; background: var(--bright); }
+.bar.warn { background: var(--alert); }
+.bars-ref { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); pointer-events: none; }
+.bars-ref span { position: absolute; right: 0; bottom: 1px; font-size: 9px; letter-spacing: 0.1em; color: var(--dim); }
+.bars-axis { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.1em; color: var(--dim); margin-top: 2px; }
+.kp-bars { height: 52px; margin-top: 8px; }
+
+/* ---- space weather ---- */
+#panel-swx .panel-b { display: flex; flex-direction: column; gap: 3px; }
+
+/* ---- weather ---- */
+#panel-wx .panel-b { display: flex; flex-direction: column; gap: 3px; }
+.wx-top { display: flex; align-items: baseline; gap: 12px; }
+.mini { display: grid; grid-template-columns: 30px 1fr; gap: 6px; margin-top: 4px; }
+.mini-labels { display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; color: var(--dim); text-align: right; }
+.mini-chart { position: relative; height: 34px; border-bottom: 1px solid var(--line); }
+.spark { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spark polyline { fill: none; stroke: var(--bright); stroke-width: 2; stroke-linejoin: round; }
+.mini-hover { position: absolute; inset: 0; display: flex; }
+.mini-hover i { flex: 1; }
+.mini-hover i:hover { background: rgba(157, 255, 176, 0.12); }
+.rain-bars { height: 16px; gap: 1px; }
+.mini-axis { margin-left: 36px; }
+
+/* ---- crew ---- */
+#panel-crew .panel-b { overflow-y: auto; }
+.crew-head { margin: 4px 0 2px !important; }
+.crew-head:first-child { margin-top: 0 !important; }
+.crew-list { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 12px; font-size: 11px; }
+.crew-list li { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; overflow: hidden; }
+.crew-list span { overflow: hidden; text-overflow: ellipsis; color: var(--bright); }
+
+/* ---- launches ---- */
+.launch-list { margin-top: 8px !important; padding-top: 6px !important; border-top: 1px solid var(--line); font-size: 11px; display: grid; gap: 1px; }
+.launch-list li { display: flex; gap: 10px; white-space: nowrap; overflow: hidden; }
+.launch-list em { width: 88px; flex: none; padding-top: 1px; }
+.launch-list span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- apod ---- */
+#panel-apod .panel-b { display: flex; flex-direction: column; gap: 4px; }
+.apod-title { display: block; letter-spacing: 0.04em; }
+.apod-text { font-size: 11px; color: var(--text); opacity: 0.85; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+
+/* ---- feeds ---- */
+.feed-list { display: grid; gap: 2px; font-size: 12px; }
+.feed-list li { display: flex; gap: 10px; white-space: nowrap; overflow: hidden; }
+.feed-list em { width: 28px; flex: none; text-align: right; padding-top: 2px; }
+.feed-list a, .feed-list span { overflow: hidden; text-overflow: ellipsis; }
+
 /* ---- smaller screens: stack panels ---- */
 @media (max-width: 1100px) {
   body { height: auto; }
