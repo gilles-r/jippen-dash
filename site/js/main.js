@@ -1,5 +1,5 @@
 import { STATION } from './config.js';
-import { loadData, setStatus, formatAge } from './data.js';
+import { loadData, setStatus, formatAge, now as clockNow, syncClock, clockOffsetMs } from './data.js';
 import { makeOrbit } from './iss.js';
 import { createEarthPanel } from './panels/earth.js';
 import { createPassPanel } from './panels/pass.js';
@@ -23,6 +23,12 @@ function dayOfYearUTC(d) {
 function updateTopbarDate(d) {
   const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   document.getElementById('topbar-date').textContent = `${date} UTC · DAY ${pad(dayOfYearUTC(d), 3)}`;
+
+  // Show the correction when this computer's clock is noticeably off.
+  const off = Math.round(clockOffsetMs() / 1000);
+  const el = document.getElementById('topbar-clock');
+  el.hidden = Math.abs(off) < 2;
+  el.textContent = `PC CLOCK ${off < 0 ? 'FAST' : 'SLOW'} ${Math.abs(off)} S · CORRECTED`;
 }
 
 // ---- ISS: load TLE, hand the orbit to the panels that use it
@@ -72,7 +78,7 @@ async function loadJsonAsset(path) {
 }
 
 function tick() {
-  const now = new Date();
+  const now = clockNow();
   updateTopbarDate(now);
   updateTleStatus(now);
   clock.tick(now);
@@ -81,7 +87,9 @@ function tick() {
   pass.tick(now);
 }
 
+await syncClock();
 await loadTle();
 tick();
+setInterval(syncClock, 5 * 60000);
 setInterval(tick, 1000);
 setInterval(loadTle, TLE_RELOAD_MS);

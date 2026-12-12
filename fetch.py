@@ -10,6 +10,7 @@ Safety rules:
 - Output is plain JSON with plain-text fields; the page never receives raw HTML.
 - A failed fetch keeps the previous file, so the page shows old data rather than none.
 """
+import email.utils
 import json
 import os
 import sys
@@ -22,6 +23,12 @@ DATA_DIR = Path(__file__).resolve().parent / "site" / "data"
 USER_AGENT = "jippen-dash/1.0 (personal dashboard)"
 TIMEOUT_S = 20
 MAX_BYTES = 2_000_000
+# Clock check: the difference between this computer's clock and the servers' clocks, so the page can
+# correct a computer clock that is off. Measured on every fetch; if none was due, a HEAD request to a
+# source we already use, at most every CLOCK_MAX_AGE_S.
+CLOCK_URL = "https://celestrak.org/"
+CLOCK_MAX_AGE_S = 15 * 60
+_clock_samples = []
 
 
 # ---------------------------------------------------------------- HTTP
@@ -36,11 +43,22 @@ class _HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_HttpsOnlyRedirects)
 
 
-def http_get(url):
+def _sample_clock(date_header, t0, t1):
+    try:
+        server = email.utils.parsedate_to_datetime(date_header).timestamp()
+    except (TypeError, ValueError):
+        return
+    # The header is truncated to whole seconds: on average the true time is half a second later.
+    _clock_samples.append((server + 0.5 - (t0 + t1) / 2) * 1000)
+
+
+def http_get(url, method="GET"):
     if not url.lower().startswith("https://"):
         raise ValueError("HTTPS only: " + url)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method=method)
+    t0 = time.time()
     with _opener.open(req, timeout=TIMEOUT_S) as resp:
+        _sample_clock(resp.headers.get("Date"), t0, time.time())
         body = resp.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
         raise ValueError("response larger than {} bytes".format(MAX_BYTES))
@@ -100,9 +118,26 @@ def _write_atomic(path, payload):
     os.replace(tmp, path)
 
 
+def _update_clock(now, log):
+    path = DATA_DIR / "clock.json"
+    if not _clock_samples and now - _last_fetched(path) >= CLOCK_MAX_AGE_S:
+        try:
+            http_get(CLOCK_URL, method="HEAD")
+        except Exception as exc:
+            log("[fetch] clock: FAILED ({})".format(exc))
+    if not _clock_samples:
+        return
+    samples = sorted(_clock_samples)
+    offset = samples[len(samples) // 2]
+    _clock_samples.clear()
+    fetched = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    _write_atomic(path, {"fetched": fetched, "source": "HTTPS Date headers", "data": {"offsetMs": round(offset)}})
+
+
 def run(force=False, log=print):
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     now = time.time()
+    _clock_samples.clear()
     for name, (url, interval, parser, label) in SOURCES.items():
         path = DATA_DIR / (name + ".json")
         if not force and now - _last_fetched(path) < interval:
@@ -115,6 +150,7 @@ def run(force=False, log=print):
         fetched = datetime.now(timezone.utc).isoformat(timespec="seconds")
         _write_atomic(path, {"fetched": fetched, "source": label, "data": data})
         log("[fetch] {}: ok".format(name))
+    _update_clock(now, log)
 
 
 if __name__ == "__main__":

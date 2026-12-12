@@ -1,11 +1,10 @@
-// EARTH / ISS: wireframe globe with coastlines, night side, ISS position, ground track and footprint.
+// EARTH / ISS: wireframe globe with coastlines, night side, ISS position, orbit ring and footprint.
 import { STATION } from '../config.js';
-import { stateAt, sunAt, groundTrack, footprintRadiusDeg } from '../iss.js';
+import { now as clockNow } from '../data.js';
+import { stateAt, sunAt, orbitRing, footprintRadiusDeg } from '../iss.js';
 
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
-const TRACK_MIN = 45;        // minutes of track shown each way: together about one orbit
-const TRACK_REFRESH_MS = 30000;
 
 const $ = (id) => document.getElementById(id);
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -30,7 +29,6 @@ export function createEarthPanel(coastlines) {
   const C = { text: color('--text'), bright: color('--bright'), dim: color('--dim'), line: color('--line') };
 
   let orbit = null;
-  let track = null;  // { at, past: [[lat,lon]], next: [[lat,lon]] }
   let w = 0, h = 0, dpr = 1;
 
   function resize() {
@@ -40,20 +38,20 @@ export function createEarthPanel(coastlines) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
   }
-  new ResizeObserver(() => { resize(); if (orbit) draw(new Date()); }).observe(body);
+  new ResizeObserver(() => { resize(); if (orbit) draw(clockNow()); }).observe(body);
   resize();
 
-  // Orthographic projection centred on (lat0, lon0).
+  // Orthographic projection centred on (lat0, lon0). `rho` is the distance from Earth's centre
+  // in Earth radii (1 = surface). A point is hidden when it is behind the globe's disc.
   function projector(lat0, lon0, cx, cy, R) {
     const sp0 = Math.sin(lat0 * RAD), cp0 = Math.cos(lat0 * RAD);
-    return (lat, lon) => {
+    return (lat, lon, rho = 1) => {
       const p = lat * RAD, dl = (lon - lon0) * RAD;
       const cp = Math.cos(p), sp = Math.sin(p), cdl = Math.cos(dl);
-      return {
-        x: cx + R * cp * Math.sin(dl),
-        y: cy - R * (cp0 * sp - sp0 * cp * cdl),
-        z: sp0 * sp + cp0 * cp * cdl, // > 0: front of the globe
-      };
+      const dx = rho * cp * Math.sin(dl);
+      const dy = rho * (cp0 * sp - sp0 * cp * cdl);
+      const z = rho * (sp0 * sp + cp0 * cp * cdl); // > 0: in front of the globe's centre
+      return { x: cx + R * dx, y: cy - R * dy, z, hidden: z < 0 && dx * dx + dy * dy < 1 };
     };
   }
 
@@ -61,12 +59,16 @@ export function createEarthPanel(coastlines) {
   function strokeLine(proj, pts, flat = false, back = false) {
     ctx.beginPath();
     let pen = false;
+    let prev = null;
     const n = flat ? pts.length / 2 : pts.length;
     for (let i = 0; i < n; i++) {
-      const q = flat ? proj(pts[2 * i + 1], pts[2 * i]) : proj(pts[i][0], pts[i][1]);
-      if ((q.z < 0) !== back) { pen = false; continue; }
-      if (pen) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
+      const q = flat ? proj(pts[2 * i + 1], pts[2 * i]) : proj(pts[i][0], pts[i][1], pts[i][2]);
+      if (q.hidden !== back) { pen = false; prev = q; continue; }
+      if (pen) ctx.lineTo(q.x, q.y);
+      else if (prev && !flat) { ctx.moveTo(prev.x, prev.y); ctx.lineTo(q.x, q.y); } // close the gap at the edge
+      else ctx.moveTo(q.x, q.y);
       pen = true;
+      prev = q;
     }
     ctx.stroke();
   }
@@ -74,9 +76,7 @@ export function createEarthPanel(coastlines) {
   function draw(now) {
     const st = stateAt(orbit, now);
     if (!st) return;
-    if (!track || now - track.at > TRACK_REFRESH_MS) {
-      track = { at: now, past: groundTrack(orbit, now, -TRACK_MIN, 0), next: groundTrack(orbit, now, 0, TRACK_MIN) };
-    }
+    const ring = orbitRing(orbit, now);
     const sun = sunAt(now);
 
     const W = w * dpr, H = h * dpr;
@@ -142,16 +142,16 @@ export function createEarthPanel(coastlines) {
     ctx.setLineDash([2 * dpr, 3 * dpr]);
     strokeLine(proj, fp);
 
-    // Ground track: past solid, next dashed. The part behind the globe shows through faintly.
+    // Orbit ring in space: the half just flown solid, the half ahead dashed. Behind the globe it shows through faintly.
     ctx.strokeStyle = C.bright;
     for (const back of [true, false]) {
       ctx.lineWidth = (back ? 1 : 1.5) * dpr;
       ctx.setLineDash([]);
       ctx.globalAlpha = back ? 0.2 : 0.6;
-      strokeLine(proj, track.past, false, back);
+      strokeLine(proj, ring.past, false, back);
       ctx.setLineDash([6 * dpr, 5 * dpr]);
       ctx.globalAlpha = back ? 0.3 : 0.95;
-      strokeLine(proj, track.next, false, back);
+      strokeLine(proj, ring.next, false, back);
     }
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
@@ -170,7 +170,7 @@ export function createEarthPanel(coastlines) {
     }
 
     // ISS marker.
-    const iss = proj(st.lat, st.lon);
+    const iss = proj(ring.now[0], ring.now[1], ring.now[2]);
     ctx.strokeStyle = C.bright;
     ctx.fillStyle = C.bright;
     ctx.shadowColor = C.text;
@@ -197,7 +197,7 @@ export function createEarthPanel(coastlines) {
   }
 
   return {
-    setOrbit(o) { orbit = o; track = null; },
+    setOrbit(o) { orbit = o; },
     tick(now) { if (orbit) draw(now); },
   };
 }

@@ -49,14 +49,26 @@ export function stateAt(orbit, date) {
   };
 }
 
-// Ground track: lat/lon points from `fromMin` to `toMin` minutes around `date`.
-export function groundTrack(orbit, date, fromMin, toMin, stepSec = 30) {
-  const pts = [];
-  for (let s = fromMin * 60; s <= toMin * 60; s += stepSec) {
-    const st = stateAt(orbit, new Date(date.getTime() + s * 1000));
-    if (st) pts.push([st.lat, st.lon]);
+// The orbit as a ring in space: one full revolution centred on `date`, seen against the Earth as it is
+// at `date` (Earth's rotation is held still, so the ring closes). Points are [lat, lon, radius in Earth radii].
+export function orbitRing(orbit, date, steps = 180) {
+  const periodMs = 86400000 / orbit.revsPerDay;
+  const gmst = sat.gstime(date);
+  const point = (t) => {
+    const pv = sat.propagate(orbit.satrec, t);
+    if (!pv || !pv.position) return null;
+    const e = sat.eciToEcf(pv.position, gmst);
+    const r = Math.hypot(e.x, e.y, e.z);
+    return [Math.asin(e.z / r) * DEG, Math.atan2(e.y, e.x) * DEG, r / EARTH_RADIUS_KM];
+  };
+  const past = [], next = [];
+  for (let k = -steps / 2; k <= steps / 2; k++) {
+    const p = point(new Date(date.getTime() + (k * periodMs) / steps));
+    if (!p) continue;
+    if (k <= 0) past.push(p);
+    if (k >= 0) next.push(p);
   }
-  return pts;
+  return { past, next, now: past[past.length - 1] };
 }
 
 // Angular radius (degrees) of the area on Earth from which the ISS is above the horizon.

@@ -74,7 +74,10 @@ body::after {
   font-stretch: 112.5%;
   color: var(--bright);
 }
-.topbar-date { margin-left: auto; }
+/* The date sits on the right; when the clock-correction notice shows, it takes that place before the date. */
+#topbar-date, .topbar-clock { margin-left: auto; }
+.topbar-clock { color: var(--alert); }
+.topbar-clock:not([hidden]) + #topbar-date { margin-left: 0; }
 
 /* ---- grid ---- */
 .grid {
