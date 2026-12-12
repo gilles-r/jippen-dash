@@ -3,6 +3,8 @@ import { loadData, setStatus, formatAge } from './data.js';
 import { makeOrbit } from './iss.js';
 import { createEarthPanel } from './panels/earth.js';
 import { createPassPanel } from './panels/pass.js';
+import { createMoonPanel } from './panels/moon.js';
+import { createClockPanel } from './panels/clock.js';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const TLE_RELOAD_MS = 30 * 60000;
@@ -62,6 +64,8 @@ document.getElementById('station-coords').textContent = formatCoords(STATION);
 const coast = await loadJsonAsset('assets/coastline-110m.json');
 const earth = createEarthPanel(coast?.lines ?? []);
 const pass = createPassPanel();
+const moon = createMoonPanel();
+const clock = createClockPanel();
 
 async function loadJsonAsset(path) {
   try { return await (await fetch(path)).json(); } catch { return null; }
@@ -71,6 +75,8 @@ function tick() {
   const now = new Date();
   updateTopbarDate(now);
   updateTleStatus(now);
+  clock.tick(now);
+  moon.tick(now);
   earth.tick(now);
   pass.tick(now);
 }

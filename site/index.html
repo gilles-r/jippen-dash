@@ -44,13 +44,39 @@
     </section>
 
     <section class="panel p-moon" id="panel-moon">
-      <header class="panel-h"><span class="label">MOON</span><span class="status">NO DATA</span></header>
-      <div class="panel-b"></div>
+      <header class="panel-h"><span class="label">MOON</span><span class="status">COMPUTED</span></header>
+      <div class="panel-b moon-b">
+        <canvas aria-label="Current moon phase"></canvas>
+        <div class="kv">
+          <p class="hi" id="moon-name">—</p>
+          <div><span>ILLUM</span><b id="moon-illum">—</b></div>
+          <div><span>AGE</span><b id="moon-age">—</b></div>
+          <div><span>DIST</span><b id="moon-dist">—</b></div>
+          <div><span>FULL</span><b id="moon-full">—</b></div>
+          <div><span>NEW</span><b id="moon-new">—</b></div>
+        </div>
+      </div>
     </section>
 
     <section class="panel p-clock" id="panel-clock">
-      <header class="panel-h"><span class="label">TIME / <b>SUN</b></span><span class="status">NO DATA</span></header>
-      <div class="panel-b"></div>
+      <header class="panel-h"><span class="label">TIME / <b>SUN</b></span><span class="status">COMPUTED</span></header>
+      <div class="panel-b clock-b">
+        <p class="big" id="clk-local">—</p>
+        <p class="sub" id="clk-tz"></p>
+        <div class="kv kv-row">
+          <div><span>UTC</span><b id="clk-utc">—</b></div>
+          <div><span>MSK</span><b id="clk-msk">—</b></div>
+        </div>
+        <div class="kv kv-row sep">
+          <div><span>RISE</span><b id="sun-rise">—</b></div>
+          <div><span>SET</span><b id="sun-set">—</b></div>
+        </div>
+        <div class="kv">
+          <div><span>DAY</span><b id="sun-len">—</b></div>
+          <div><span>SUN</span><b id="sun-pos">—</b></div>
+          <div><span>SKY</span><b id="sun-sky">—</b></div>
+        </div>
+      </div>
     </section>
 
     <section class="panel p-pass" id="panel-pass">
