@@ -20,7 +20,27 @@
   <main class="grid">
     <section class="panel p-earth" id="panel-earth">
       <header class="panel-h"><span class="label">EARTH / <b>ISS</b></span><span class="status">NO DATA</span></header>
-      <div class="panel-b"></div>
+      <div class="panel-b earth-b">
+        <canvas aria-label="Globe showing the ISS position and ground track"></canvas>
+        <dl class="ro ro-tl">
+          <div><dt>LAT</dt><dd id="iss-lat">—</dd></div>
+          <div><dt>LON</dt><dd id="iss-lon">—</dd></div>
+        </dl>
+        <dl class="ro ro-tr">
+          <div><dt>ALT</dt><dd id="iss-alt">—</dd></div>
+          <div><dt>VEL</dt><dd id="iss-vel">—</dd></div>
+        </dl>
+        <dl class="ro ro-bl">
+          <div><dt>ORBIT</dt><dd id="iss-orbit">—</dd></div>
+          <div><dt>SUN</dt><dd id="iss-sun">—</dd></div>
+        </dl>
+        <ul class="legend ro-br">
+          <li><span class="key key-past"></span>PAST 45 MIN</li>
+          <li><span class="key key-next"></span>NEXT 45 MIN</li>
+          <li><span class="key key-fp"></span>ISS ABOVE HORIZON</li>
+          <li><span class="key key-night"></span>NIGHT</li>
+        </ul>
+      </div>
     </section>
 
     <section class="panel p-moon" id="panel-moon">
@@ -35,7 +55,15 @@
 
     <section class="panel p-pass" id="panel-pass">
       <header class="panel-h"><span class="label">NEXT ISS PASS</span><span class="status">NO DATA</span></header>
-      <div class="panel-b"></div>
+      <div class="panel-b pass-b">
+        <p class="big" id="pass-count">—</p>
+        <p id="pass-when"></p>
+        <p class="sub" id="pass-path"></p>
+        <p class="sub" id="pass-vis"></p>
+        <p class="label sep">NEXT <b>VISIBLE</b> PASS</p>
+        <p id="pass-vis-when"></p>
+        <p class="sub" id="pass-vis-path"></p>
+      </div>
     </section>
 
     <section class="panel p-crew" id="panel-crew">
