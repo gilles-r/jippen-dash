@@ -52,9 +52,13 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
+      # TEMPORARY TEST: publish a one-line page instead of site/ to see if Pages accepts any deploy.
+      - name: Make test page
+        run: mkdir -p "$RUNNER_TEMP/pagetest" && echo '<!DOCTYPE html><title>test</title><p>pages test ok</p>' > "$RUNNER_TEMP/pagetest/index.html"
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: ${{ runner.temp }}/pagetest
 
       - id: deployment
         uses: actions/deploy-pages@v4
