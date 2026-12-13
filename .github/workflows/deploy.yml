@@ -1,0 +1,60 @@
+name: Fetch data and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/15 * * * *'   # GitHub may start scheduled runs a few minutes late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The previous run's data, so each source keeps its own minimum interval
+      # (CelesTrak asks for at most one fetch per 2 h, Launch Library allows 15 per hour).
+      - name: Restore previous data
+        uses: actions/cache/restore@v4
+        with:
+          path: site/data
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: Fetch data
+        run: python fetch.py
+        env:
+          NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
+
+      - name: Save data for the next run
+        uses: actions/cache/save@v4
+        with:
+          path: site/data
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
