@@ -14,7 +14,7 @@ const TLE_STALE_DAYS = 3;   // SGP4 accuracy drops off after a few days
 function formatCoords({ lat, lon }) {
   const ns = lat >= 0 ? 'N' : 'S';
   const ew = lon >= 0 ? 'E' : 'W';
-  return `${Math.abs(lat).toFixed(3)}${ns} ${pad(Math.abs(lon).toFixed(3), 7)}${ew}`;
+  return `${Math.abs(lat).toFixed(2)}${ns} ${pad(Math.abs(lon).toFixed(2), 6)}${ew}`;
 }
 
 function dayOfYearUTC(d) {

@@ -13,6 +13,7 @@ Safety rules:
 - Secrets (NASA API key) come from the environment or .env and never reach site/data.
 """
 import email.utils
+import functools
 import json
 import os
 import sys
@@ -31,8 +32,8 @@ TIMEOUT_S = 20
 MAX_BYTES = 2_000_000
 
 # Home station, used for the weather forecast. Keep in step with site/js/config.js.
-STATION_LAT = 51.168
-STATION_LON = 4.395
+STATION_LAT = 51.17
+STATION_LON = 4.39
 
 # Clock check: the difference between this computer's clock and the servers' clocks, so the page can
 # correct a computer clock that is off. Measured on every fetch; if none was due, a HEAD request to a
@@ -118,9 +119,16 @@ def clean_text(value, limit=200):
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def safe_link(url):
+def safe_link(url, hosts=None):
+    """The URL if it is https:// and (when `hosts` is given) on one of those domains or their subdomains."""
     url = (url or "").strip()
-    return url if url.lower().startswith("https://") and len(url) < 500 else None
+    if not url.lower().startswith("https://") or len(url) >= 500:
+        return None
+    if hosts:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        if not any(host == h or host.endswith("." + h) for h in hosts):
+            return None
+    return url
 
 
 def _iso(dt):
@@ -168,7 +176,7 @@ def parse_tle(bodies):
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
-def parse_feed(bodies, max_items=15):
+def parse_feed(bodies, hosts, max_items=15):
     body = bodies["feed"]
     head = body[:4096].upper()
     if b"<!DOCTYPE" in head or b"<!ENTITY" in body.upper():
@@ -178,7 +186,7 @@ def parse_feed(bodies, max_items=15):
     for item in root.iter("item"):  # RSS 2.0
         items.append({
             "title": clean_text(item.findtext("title"), 160),
-            "link": safe_link(item.findtext("link")),
+            "link": safe_link(item.findtext("link"), hosts),
             "published": _iso(_parse_date(item.findtext("pubDate"))),
         })
     for entry in root.iter(ATOM + "entry"):  # Atom
@@ -189,7 +197,7 @@ def parse_feed(bodies, max_items=15):
                 break
         items.append({
             "title": clean_text(entry.findtext(ATOM + "title"), 160),
-            "link": safe_link(link),
+            "link": safe_link(link, hosts),
             "published": _iso(_parse_date(entry.findtext(ATOM + "published") or entry.findtext(ATOM + "updated"))),
         })
     items = [i for i in items if i["title"]]
@@ -333,9 +341,13 @@ SOURCES = [
     ("crew", {"crew": "https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json"},
      6 * 3600, parse_crew, "corquaid/people-in-space"),
     ("apod", {"apod": _apod_url}, 3 * 3600, parse_apod, "NASA APOD"),
-    ("feed-hackaday", {"feed": "https://hackaday.com/blog/feed/"}, 30 * 60, parse_feed, "Hackaday"),
-    ("feed-nasa", {"feed": "https://www.nasa.gov/news-release/feed/"}, 30 * 60, parse_feed, "NASA"),
-    ("feed-vrt", {"feed": "https://www.vrt.be/vrtnws/nl.rss.articles.xml"}, 30 * 60, parse_feed, "VRT NWS"),
+    # Feed links are kept only when they point to the feed's own site.
+    ("feed-hackaday", {"feed": "https://hackaday.com/blog/feed/"}, 30 * 60,
+     functools.partial(parse_feed, hosts=("hackaday.com",)), "Hackaday"),
+    ("feed-nasa", {"feed": "https://www.nasa.gov/news-release/feed/"}, 30 * 60,
+     functools.partial(parse_feed, hosts=("nasa.gov",)), "NASA"),
+    ("feed-vrt", {"feed": "https://www.vrt.be/vrtnws/nl.rss.articles.xml"}, 30 * 60,
+     functools.partial(parse_feed, hosts=("vrt.be", "vrtnws.be")), "VRT NWS"),
 ]
 
 
