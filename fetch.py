@@ -71,7 +71,10 @@ class _HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_HttpsOnlyRedirects)
 
 
-def _sample_clock(date_header, t0, t1):
+def _sample_clock(date_header, age_header, t0, t1):
+    # A cached response (Age header > 0) can carry the Date of when it was first stored: skip it.
+    if age_header and age_header.strip() != "0":
+        return
     try:
         server = email.utils.parsedate_to_datetime(date_header).timestamp()
     except (TypeError, ValueError):
@@ -86,7 +89,7 @@ def http_get(url, method="GET", max_bytes=MAX_BYTES):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method=method)
     t0 = time.time()
     with _opener.open(req, timeout=TIMEOUT_S) as resp:
-        _sample_clock(resp.headers.get("Date"), t0, time.time())
+        _sample_clock(resp.headers.get("Date"), resp.headers.get("Age"), t0, time.time())
         body = resp.read(max_bytes + 1)
     if len(body) > max_bytes:
         raise ValueError("response larger than {} bytes".format(max_bytes))
