@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '*/15 * * * *'   # GitHub may start scheduled runs a few minutes late
+    # Every 15 minutes, off the busy :00/:15/:30/:45 marks where GitHub most often drops runs.
+    # GitHub may still start scheduled runs a few minutes late.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 permissions:
